@@ -27,6 +27,9 @@ export function createWalker(bramEl) {
     const dx = (x - state.bramX) * 12.8;   // percent of 1280
     const dy = (y - state.bramY) * 7.2;    // percent of 720
     const dist = Math.hypot(dx, dy);
+    // Both paintings of Bram face right; turn him before he sets off.
+    if (x < state.bramX) bramEl.classList.add('face-left');
+    else if (x > state.bramX) bramEl.classList.remove('face-left');
     state.bramX = x;
     state.bramY = y;
     if (instant || dist < 4) {

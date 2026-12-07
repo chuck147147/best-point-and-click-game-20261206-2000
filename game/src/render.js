@@ -93,20 +93,18 @@ export function createRenderer({ onHotspot, walker }) {
     stage.classList.toggle('flare-lit', state.ending === 'flare');
     title.classList.toggle('small', state.started);
 
-    // Ansel stands where this room keeps him, or nowhere.
+    // Ansel stands where this room keeps him, or nowhere. Each figure's
+    // box takes only a height here; sprites.js has already set its width
+    // by the painted figure's own aspect.
     if (state.ghostHere && scene.ghostSpot) {
       ghost.style.display = 'block';
       ghost.style.left = `${scene.ghostSpot.x}%`;
       ghost.style.top = `${scene.ghostSpot.y}%`;
       ghost.style.height = `${scene.ghostHeight}px`;
-      ghost.style.width = `${Math.round(scene.ghostHeight / 2)}px`;
     } else {
       ghost.style.display = 'none';
     }
     bram.style.height = `${scene.bramHeight}px`;
-    bram.style.width = `${Math.round(scene.bramHeight * 0.5)}px`;
-    bram.classList.toggle('has-lamp', state.hasLamp);
-    bram.classList.toggle('lamp-lit', state.lampLit);
     // In the cottage the painted Bram is Bram; the cut-out shows only mid-walk.
     bram.classList.toggle('veiled', state.scene === 'cottage' && !walker.isWalking());
     if (!walker.isWalking()) walker.place(state);

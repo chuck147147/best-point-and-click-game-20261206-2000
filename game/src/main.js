@@ -12,6 +12,7 @@ import { SCENES } from './scenes.js';
 import { createRenderer } from './render.js';
 import { createWalker } from './walk.js';
 import { createAudio } from './audio.js';
+import { loadSprites } from './sprites.js';
 import { stageShot } from './shots.js';
 
 const stage = document.getElementById('stage');
@@ -123,8 +124,16 @@ if (shot) {
     },
   });
   renderer.render(state, selectItem);
-  window.__shotReady = true;
 }
+
+// The painted people arrive a breath after the room does: once Bram and
+// Ansel are cut out of their paintings, repaint so they take their
+// places. A staged screenshot is only ready once they are in it.
+loadSprites(() => {
+  renderer.render(state, selectItem);
+  if (shot) window.__shotReady = true;
+});
+if (shot) setTimeout(() => { window.__shotReady = true; }, 4000);
 
 // Exposed for scripted playtests: the live state and the instant player.
 window.__game = { state, play: playInstant, selectItem };

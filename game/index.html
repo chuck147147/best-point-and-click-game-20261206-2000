@@ -62,9 +62,12 @@
   }
   #stage.fading #fade { opacity: 1; }
 
-  /* Bram: a storybook cut-out who stands on the painted floor and walks. */
+  /* Bram: the painted keeper himself, cut out of his portrait by
+     sprites.js — two frames of him, standing and mid-stride, swapped
+     while he walks. His box is only ever given a height; its width
+     follows the figure's own aspect, set once the cut-out is ready. */
   #bram {
-    position: absolute; z-index: 3; width: 235px; height: 470px;
+    position: absolute; z-index: 3; height: 470px; aspect-ratio: 45 / 100;
     transform: translate(-50%, -100%); pointer-events: none;
     filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.5));
     transition: opacity 0.3s ease;
@@ -72,22 +75,34 @@
   /* In the cottage Bram is already in the painting; the cut-out steps out
      of him only while he walks, and steps back in when he arrives. */
   #bram.veiled { opacity: 0; }
-  #bram .figure { width: 100%; height: 100%; transform-origin: 50% 100%; }
+  #bram .flip { width: 100%; height: 100%; }
+  #bram.face-left .flip { transform: scaleX(-1); }
+  #bram .figure { position: relative; width: 100%; height: 100%; transform-origin: 50% 100%; }
   #bram.walking .figure { animation: bob 0.26s ease-in-out infinite alternate; }
   @keyframes bob { from { transform: translateY(0) rotate(-1.1deg); } to { transform: translateY(-7px) rotate(1.1deg); } }
-  #bram .carried-lamp { display: none; }
-  #bram.has-lamp .carried-lamp { display: block; }
-  #bram .flame { opacity: 0; transition: opacity 0.5s ease; }
-  #bram.lamp-lit .flame { opacity: 1; }
+  #bram .frame { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #bram .frame-stride { opacity: 0; }
+  #bram.walking .frame-idle { animation: frameSwapA 0.286s steps(1, end) infinite; }
+  #bram.walking .frame-stride { animation: frameSwapB 0.286s steps(1, end) infinite; }
+  @keyframes frameSwapA { 0%, 49.9% { opacity: 1; } 50%, 100% { opacity: 0; } }
+  @keyframes frameSwapB { 0%, 49.9% { opacity: 0; } 50%, 100% { opacity: 1; } }
 
-  /* Ansel: the same silhouette, remembered in pale blue, never quite still. */
+  /* Ansel: the painted ghost, laid over the room with 'screen' so his
+     black ground never arrives — only his light does, breathing. The
+     blend sits on #ghost itself: transformed as it is, the wrapper is
+     an isolated group, so a blend on the canvas inside it would see
+     nothing of the room and the black would land as a dark box. */
   #ghost {
-    position: absolute; z-index: 3; width: 190px; height: 380px; display: none;
-    transform: translate(-50%, -100%); pointer-events: none; opacity: 0.85;
-    filter: drop-shadow(0 0 26px rgba(170, 210, 250, 0.8));
+    position: absolute; z-index: 3; height: 380px; aspect-ratio: 45 / 100; display: none;
+    transform: translate(-50%, -100%); pointer-events: none; mix-blend-mode: screen;
   }
   #ghost .figure { width: 100%; height: 100%; animation: ghostfloat 5s ease-in-out infinite alternate; }
   @keyframes ghostfloat { from { transform: translateY(0); } to { transform: translateY(-9px); } }
+  #ghost .frame {
+    width: 100%; height: 100%; display: block;
+    animation: ghostflicker 3.6s ease-in-out infinite alternate;
+  }
+  @keyframes ghostflicker { from { opacity: 0.78; } to { opacity: 0.93; } }
 
   /* Title: big on the opening state, shrinks to a small caption once Bram is disturbed. */
   #title {
@@ -182,55 +197,18 @@
   <div id="flareglow" aria-hidden="true"></div>
 
   <div id="bram" aria-hidden="true">
-    <svg class="figure" viewBox="0 0 200 400">
-      <defs>
-        <linearGradient id="coat" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stop-color="#2a3d6e"/>
-          <stop offset="0.45" stop-color="#1d2c54"/>
-          <stop offset="1" stop-color="#131f42"/>
-        </linearGradient>
-      </defs>
-      <ellipse cx="100" cy="390" rx="58" ry="8" fill="rgba(0,0,0,0.35)"/>
-      <path d="M100 84 C62 84 50 118 46 178 L40 368 L160 368 L154 178 C150 118 138 84 100 84 Z" fill="url(#coat)"/>
-      <path d="M100 84 L100 368" stroke="#121c3a" stroke-width="3"/>
-      <path d="M100 84 C88 96 84 108 84 122 L116 122 C116 108 112 96 100 84 Z" fill="#141f42"/>
-      <g fill="#e8a33d">
-        <circle cx="113" cy="152" r="4.4"/><circle cx="114" cy="192" r="4.4"/>
-        <circle cx="114" cy="232" r="4.4"/><circle cx="113" cy="272" r="4.4"/>
-      </g>
-      <path d="M52 130 C40 190 38 250 44 310" stroke="#8fc1e8" stroke-width="3" fill="none" opacity="0.45"/>
-      <path d="M148 130 C158 190 160 240 156 300" stroke="#f2b95c" stroke-width="3" fill="none" opacity="0.3"/>
-      <path d="M148 128 C162 170 168 210 170 246 L156 252 C152 214 148 176 140 140 Z" fill="#1d2c54"/>
-      <g class="carried-lamp">
-        <path d="M158 238 C166 228 176 228 182 238" stroke="#c9973f" stroke-width="4" fill="none"/>
-        <rect x="160" y="238" width="28" height="34" rx="7" fill="rgba(255,214,130,0.16)" stroke="#c9973f" stroke-width="3"/>
-        <rect x="156" y="272" width="36" height="8" rx="3" fill="#8a6420"/>
-        <circle class="flame" cx="174" cy="256" r="9" fill="#ffd98a" style="filter: drop-shadow(0 0 12px rgba(255,190,90,0.95))"/>
-      </g>
-      <path d="M52 128 C40 176 36 226 40 276 L54 278 C54 230 56 182 62 140 Z" fill="#1a294e"/>
-      <circle cx="100" cy="54" r="31" fill="#d9a37e"/>
-      <path d="M69 52 C64 18 82 6 100 6 C120 6 136 20 131 52 C127 34 117 27 100 27 C83 27 73 34 69 52 Z" fill="#ece7db"/>
-      <path d="M73 56 C73 92 80 112 90 120 C94 112 97 108 100 108 C103 108 106 112 110 120 C120 112 127 92 127 56 C119 74 109 79 100 79 C91 79 81 74 73 56 Z" fill="#ece7db"/>
-      <path d="M100 79 L100 104" stroke="#cbbfa8" stroke-width="2"/>
-      <path d="M80 46 C84 42 92 42 96 45" stroke="#ece7db" stroke-width="4" fill="none" stroke-linecap="round"/>
-      <path d="M104 45 C108 42 116 42 120 46" stroke="#ece7db" stroke-width="4" fill="none" stroke-linecap="round"/>
-      <circle cx="88" cy="55" r="3.2" fill="#2a2118"/><circle cx="112" cy="55" r="3.2" fill="#2a2118"/>
-      <path d="M97 58 C96 64 95 68 94 71 C96 73 99 74 101 73" stroke="#b9825e" stroke-width="2.4" fill="none" stroke-linecap="round"/>
-      <path d="M70 368 L96 368 L96 392 L64 392 Z" fill="#10182e"/>
-      <path d="M104 368 L130 368 L136 392 L104 392 Z" fill="#10182e"/>
-    </svg>
+    <div class="flip">
+      <div class="figure">
+        <canvas class="frame frame-idle"></canvas>
+        <canvas class="frame frame-stride"></canvas>
+      </div>
+    </div>
   </div>
 
   <div id="ghost" aria-hidden="true">
-    <svg class="figure" viewBox="0 0 200 400">
-      <ellipse cx="100" cy="200" rx="92" ry="185" fill="rgba(180,210,245,0.16)"/>
-      <path d="M100 84 C62 84 50 118 46 178 L40 330 C54 318 62 336 74 326 C86 316 94 334 106 325 C118 316 126 334 140 326 C150 320 156 330 160 324 L154 178 C150 118 138 84 100 84 Z" fill="rgba(174,191,210,0.72)"/>
-      <path d="M100 84 C88 96 84 108 84 122 L116 122 C116 108 112 96 100 84 Z" fill="rgba(140,160,185,0.7)"/>
-      <circle cx="100" cy="54" r="31" fill="rgba(207,220,232,0.8)"/>
-      <path d="M69 52 C64 18 82 6 100 6 C120 6 136 20 131 52 C127 34 117 27 100 27 C83 27 73 34 69 52 Z" fill="rgba(232,238,244,0.85)"/>
-      <path d="M73 56 C73 98 84 122 100 126 C116 122 127 98 127 56 C119 74 109 79 100 79 C91 79 81 74 73 56 Z" fill="rgba(232,238,244,0.85)"/>
-      <circle cx="88" cy="54" r="3.4" fill="rgba(20,30,48,0.8)"/><circle cx="112" cy="54" r="3.4" fill="rgba(20,30,48,0.8)"/>
-    </svg>
+    <div class="figure">
+      <canvas class="frame"></canvas>
+    </div>
   </div>
 
   <div id="title">
