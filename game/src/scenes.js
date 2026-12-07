@@ -4,6 +4,12 @@
 // (walkX/walkY, his feet in percent) before its action fires, and may carry
 // a `when` predicate: a taken or spent thing stops offering itself.
 // Hotspot order is paint order — the first in the list sits deepest.
+// The bottom bar overlays the stage's last 128px (below 82.2%): only its
+// dialogue box (left, at most 672px wide, from 83.9% down) and the
+// inventory slots (right, from x=740px, 83.9% down) take clicks there,
+// so every hotspot's centre must sit above 82.2% — or, for the oil drum,
+// in the open floor between box and slots. Low rects reach up from
+// their painted things until their centres clear that line.
 export const SCENES = {
   cottage: {
     image: './assets/scene.webp',
@@ -77,7 +83,7 @@ export const SCENES = {
       },
       {
         id: 'workbench', label: 'Workbench', action: 'workbench',
-        left: 62, top: 72, width: 36, height: 24, walkX: 74, walkY: 93,
+        left: 62, top: 70, width: 36, height: 23, walkX: 74, walkY: 93,
         hint: 'The wick tin and tools',
       },
       {
@@ -93,7 +99,7 @@ export const SCENES = {
       },
       {
         id: 'stairs-down', label: 'Cottage Stairs', action: 'stairs-down',
-        left: 1, top: 84, width: 14, height: 14, walkX: 10, walkY: 94,
+        left: 1, top: 73, width: 14, height: 13, walkX: 10, walkY: 94,
         hint: 'Back down to the cottage',
       },
     ],
@@ -124,17 +130,17 @@ export const SCENES = {
       },
       {
         id: 'clockwork', label: 'Clockwork', action: 'clockwork',
-        left: 60, top: 76, width: 13, height: 16, walkX: 64, walkY: 93,
+        left: 60, top: 74, width: 13, height: 14, walkX: 64, walkY: 93,
         hint: 'The turning clockwork',
       },
       {
         id: 'bench', label: 'Chart Bench', action: 'bench',
-        left: 16, top: 82, width: 15, height: 13, walkX: 25, walkY: 93,
+        left: 16, top: 72, width: 15, height: 17, walkX: 25, walkY: 93,
         hint: 'The bench drawer',
       },
       {
         id: 'flare-case', label: 'Flare Case', action: 'flare-case',
-        left: 11, top: 88, width: 10, height: 11, walkX: 18, walkY: 95,
+        left: 11, top: 71, width: 10, height: 23, walkX: 18, walkY: 95,
         hint: 'The signal-flare case',
       },
       {
@@ -145,7 +151,7 @@ export const SCENES = {
       },
       {
         id: 'stairs-down-top', label: 'Tower Stairs', action: 'stairs-down',
-        left: 90, top: 84, width: 10, height: 14, walkX: 90, walkY: 94,
+        left: 90, top: 74, width: 10, height: 12, walkX: 90, walkY: 94,
         hint: 'Back down to the tower room',
       },
     ],
