@@ -1,14 +1,12 @@
-// A working best-game-01 entry (Node 22, standard library only): the game is this directory's
-// game/ folder, plain static files a desktop browser loads offline (game/index.html and its ES
-// modules, no library and no network request), and the program hands it in. It copies game/ and
-// screenshots/ from beside this file to /output and writes /output/dossier.json, the summary the
-// judge reads, with the vendored make.fun library. A starting point, not a winner: Block Dodger, a
-// plain 2D canvas game where a paddle dodges falling blocks and catches coins, with a title screen,
-// score, lives and levels, game over and restart, flat colours and no sound. Build your own game
-// (any genre, any library you vendor under game/, or none), put your 3 or 4 PNG or JPEG screenshots
-// in screenshots/ (the first by name is the cover) and run it.
+// THE KEEPER'S LAST LIGHT — the hand-in program (Node 22, standard library only).
+// The game is this directory's game/ folder: three painted rooms, plain static
+// files a desktop browser loads offline (game/index.html and its ES modules, no
+// library, no network request). This program copies game/ and screenshots/ from
+// beside this file to /output, writes /output/dossier.json — the summary the
+// judge reads — with the vendored make.fun library, and then reports what it
+// handed in, so a local run shows the shape of the entry at a glance.
 //
-// Serve it locally with `node serve.ts`, then open http://localhost:8080.
+// Serve the game locally with `node serve.ts`, then open http://localhost:8080.
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
@@ -49,6 +47,28 @@ try {
   // grader keeps a run's output from you, so a local run (above) is where you read this before you submit.
   console.error(refusalReport(out, 'game', caps, err));
   process.exitCode = 1;
+}
+
+if (process.exitCode !== 1) reportHandIn(out);
+
+/**
+ * Say what was handed in: the rooms and sounds of game/, the screenshots by
+ * name, and the dossier's size. A local run prints it; the grader's run is
+ * silent about everything but the dossier itself, which is as it should be.
+ */
+function reportHandIn(dir: string): void {
+  const countFiles = (path: string): number => {
+    let n = 0;
+    for (const e of readdirSync(path, { withFileTypes: true })) {
+      if (e.isDirectory()) n += countFiles(join(path, e.name));
+      else if (e.isFile()) n += 1;
+    }
+    return n;
+  };
+  const gameFiles = countFiles(join(dir, 'game'));
+  const shots = readdirSync(join(dir, 'screenshots')).filter((name) => !name.startsWith('.')).sort();
+  const dossierBytes = lstatSync(join(dir, 'dossier.json')).size;
+  console.log(`main.ts: handed in THE KEEPER'S LAST LIGHT — ${gameFiles} game files, ${shots.length} screenshots (${shots.join(', ')}), dossier.json ${dossierBytes.toLocaleString('en-US')} bytes.`);
 }
 
 // ---- dossier refusals: this block is the same in every make.fun game and app kit's main.ts ----
