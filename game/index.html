@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Keeper's Last Light</title>
+<style>
+  :root {
+    --indigo: #141a33;
+    --indigo-soft: rgba(16, 20, 44, 0.88);
+    --amber: #f2b95c;
+    --amber-bright: #ffd98a;
+    --honey: #e8a33d;
+    --parchment: #f4e3c2;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #070a18; }
+  body {
+    font-family: Georgia, 'Times New Roman', serif;
+    display: flex; align-items: center; justify-content: center;
+  }
+  /* 1280x720 stage; scaled to fit the window by main.js. */
+  #stage {
+    position: relative; width: 1280px; height: 720px; flex: none;
+    overflow: hidden; background: #0a0e22; color: var(--parchment);
+    transform-origin: center center;
+  }
+  #scene { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; transition: filter 1.2s ease; }
+  #stage.beam-lit #scene { filter: brightness(1.12) saturate(1.08); }
+
+  /* Warm beam glow that appears over the round window when the light is raised. */
+  #beam {
+    position: absolute; left: 2%; top: 8%; width: 52%; height: 68%;
+    pointer-events: none; opacity: 0; transition: opacity 1.4s ease;
+    background:
+      radial-gradient(ellipse 55% 55% at 30% 45%, rgba(255, 220, 140, 0.8), rgba(255, 195, 95, 0.35) 55%, transparent 78%),
+      linear-gradient(100deg, transparent 8%, rgba(255, 210, 115, 0.45) 36%, rgba(255, 210, 115, 0.1) 68%, transparent 92%);
+    mix-blend-mode: screen;
+  }
+  #stage.beam-lit #beam { opacity: 1; }
+
+  /* Title: big on the opening state, shrinks to a small caption once Bram is disturbed. */
+  #title {
+    position: absolute; top: 0; left: 0; right: 0; text-align: center;
+    padding: 18px 20px 26px; pointer-events: none; z-index: 6;
+    background: linear-gradient(to bottom, rgba(10, 13, 34, 0.85), rgba(10, 13, 34, 0));
+    transition: all 0.6s ease;
+  }
+  #title h1 {
+    margin: 0; font-size: 44px; letter-spacing: 0.14em; font-weight: normal;
+    color: var(--amber-bright); text-shadow: 0 2px 18px rgba(0, 0, 0, 0.8), 0 0 34px rgba(242, 185, 92, 0.35);
+  }
+  #title p { margin: 6px 0 0; font-size: 16px; font-style: italic; color: var(--parchment); opacity: 0.92; }
+  #title .help-line { margin-top: 4px; font-size: 13px; font-style: italic; color: var(--amber); }
+  #title.small { padding: 8px 20px 18px; }
+  #title.small h1 { font-size: 20px; }
+  #title.small p { display: none; }
+
+  /* Clues Bram has found so far. */
+  #clues {
+    position: absolute; left: 14px; top: 118px; z-index: 5; max-width: 300px;
+    background: var(--indigo-soft); border: 1px solid rgba(242, 185, 92, 0.35);
+    border-radius: 8px; padding: 10px 14px; font-size: 14px; line-height: 1.45;
+  }
+  #clues h2 { margin: 0 0 6px; font-size: 12px; letter-spacing: 0.18em; color: var(--amber); font-weight: normal; text-transform: uppercase; }
+  #clues ul { margin: 0; padding-left: 16px; }
+  #clues li { margin: 3px 0; }
+  #clues.empty { display: none; }
+
+  /* Hotspots: pulsing amber rings over the painted objects. */
+  .hotspot {
+    position: absolute; z-index: 4; padding: 0; border: none; background: transparent;
+    cursor: pointer; border-radius: 50%;
+  }
+  .hotspot .ring {
+    position: absolute; inset: 6px; border: 2px solid rgba(255, 217, 138, 0.85); border-radius: 50%;
+    box-shadow: 0 0 14px rgba(242, 185, 92, 0.55), inset 0 0 14px rgba(242, 185, 92, 0.25);
+    animation: pulse 2.2s ease-in-out infinite;
+  }
+  .hotspot:hover .ring, .hotspot:focus-visible .ring { border-color: #ffe9b0; box-shadow: 0 0 26px rgba(255, 217, 138, 0.9), inset 0 0 18px rgba(242, 185, 92, 0.4); }
+  @keyframes pulse { 0%, 100% { opacity: 0.55; transform: scale(0.97); } 50% { opacity: 1; transform: scale(1.03); } }
+  .hotspot .label {
+    position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%);
+    white-space: nowrap; font-size: 14px; font-style: italic; color: var(--amber-bright);
+    background: var(--indigo-soft); border: 1px solid rgba(242, 185, 92, 0.5);
+    border-radius: 16px; padding: 4px 12px; opacity: 0; pointer-events: none; transition: opacity 0.15s ease;
+  }
+  .hotspot:hover .label, .hotspot:focus-visible .label { opacity: 1; }
+  .hotspot.taken { display: none; }
+
+  /* Bottom bar: Bram's dialogue on the left, inventory on the right. */
+  #bottombar {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 128px; z-index: 8;
+    display: flex; align-items: stretch; gap: 14px; padding: 12px 16px;
+    background: linear-gradient(to top, rgba(10, 13, 34, 0.96) 55%, rgba(10, 13, 34, 0));
+  }
+  #dialogue {
+    flex: 1; background: var(--indigo-soft); border: 1px solid rgba(242, 185, 92, 0.45);
+    border-radius: 10px; padding: 12px 18px; display: flex; flex-direction: column; justify-content: center;
+  }
+  #dialogue .speaker { font-size: 12px; letter-spacing: 0.22em; color: var(--amber); text-transform: uppercase; margin-bottom: 4px; }
+  #dialogue .line { font-size: 19px; line-height: 1.4; font-style: italic; }
+  #dialogue .line .end { display: block; margin-top: 4px; font-style: normal; color: var(--amber-bright); letter-spacing: 0.08em; }
+
+  #inventory { display: flex; gap: 10px; align-items: center; }
+  .slot {
+    width: 92px; height: 104px; background: rgba(8, 10, 26, 0.92);
+    border: 2px solid rgba(242, 185, 92, 0.4); border-radius: 10px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    cursor: pointer; padding: 4px; color: var(--parchment);
+  }
+  .slot img { height: 62px; max-width: 78px; object-fit: contain; mix-blend-mode: screen; }
+  .slot img.unlit { filter: brightness(0.42) saturate(0.55); }
+  .slot img.lit { filter: drop-shadow(0 0 10px rgba(255, 200, 100, 0.9)); }
+  .slot .name { font-size: 12px; margin-top: 3px; color: var(--amber); text-align: center; }
+  .slot .empty-note { font-size: 12px; color: rgba(244, 227, 194, 0.4); font-style: italic; }
+  .slot.selected { border-color: var(--amber-bright); box-shadow: 0 0 16px rgba(242, 185, 92, 0.7); }
+  .slot.empty { cursor: default; border-style: dashed; }
+
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <img id="scene" src="./assets/scene.webp" alt="Keeper Bram's lighthouse cottage in a storm: a great round window over a wild sea, a ship, and the lighthouse beam">
+  <div id="beam" aria-hidden="true"></div>
+
+  <div id="title">
+    <h1>THE KEEPER'S LAST LIGHT</h1>
+    <p>Keeper Bram's last night &mdash; the storm is rising, and a ship is out there.</p>
+    <p class="help-line">? Click what looks usable. Bram remembers everything.</p>
+  </div>
+
+  <div id="clues" class="empty" aria-label="Clues found">
+    <h2>Found clues</h2>
+    <ul id="clue-list"></ul>
+  </div>
+
+  <div id="hotspots"></div>
+
+  <div id="bottombar">
+    <div id="dialogue" aria-live="polite">
+      <div class="speaker">Bram, the keeper</div>
+      <div class="line" id="dialogue-line"></div>
+    </div>
+    <div id="inventory" aria-label="Inventory"></div>
+  </div>
+  <p id="status" role="status" aria-live="polite"></p>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
