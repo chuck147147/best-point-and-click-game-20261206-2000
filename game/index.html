@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
 <title>The Keeper's Last Light</title>
 <style>
   :root {
@@ -12,6 +13,7 @@
     --amber-bright: #ffd98a;
     --honey: #e8a33d;
     --parchment: #f4e3c2;
+    --ghost-blue: #9fc3e8;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; overflow: hidden; background: #070a18; }
@@ -25,19 +27,67 @@
     overflow: hidden; background: #0a0e22; color: var(--parchment);
     transform-origin: center center;
   }
-  #scene { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; transition: filter 1.2s ease; }
-  #stage.beam-lit #scene { filter: brightness(1.12) saturate(1.08); }
+  #scene { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; transition: filter 1.6s ease; }
+  #stage.lamp-lit #scene { filter: brightness(1.1) saturate(1.06); }
+  #stage.flare-lit #scene { filter: brightness(0.94) saturate(1.05) sepia(0.18); }
 
-  /* Warm beam glow that appears over the round window when the light is raised. */
-  #beam {
-    position: absolute; left: 2%; top: 8%; width: 52%; height: 68%;
-    pointer-events: none; opacity: 0; transition: opacity 1.4s ease;
-    background:
-      radial-gradient(ellipse 55% 55% at 30% 45%, rgba(255, 220, 140, 0.8), rgba(255, 195, 95, 0.35) 55%, transparent 78%),
-      linear-gradient(100deg, transparent 8%, rgba(255, 210, 115, 0.45) 36%, rgba(255, 210, 115, 0.1) 68%, transparent 92%);
-    mix-blend-mode: screen;
+  /* The great lamp wakes: a warm core over the lens and a slow turning beam. */
+  #lampglow {
+    position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: 0;
+    transition: opacity 2.2s ease; mix-blend-mode: screen;
+    background: radial-gradient(circle at 51% 40%, rgba(255, 228, 155, 0.95), rgba(255, 196, 92, 0.45) 26%, transparent 56%);
   }
-  #stage.beam-lit #beam { opacity: 1; }
+  #lampglow::before {
+    content: ''; position: absolute; left: 51%; top: 40%; width: 160%; aspect-ratio: 1;
+    transform: translate(-50%, -50%); border-radius: 50%;
+    background: conic-gradient(from 0deg, transparent 0deg, rgba(255, 214, 120, 0.20) 18deg, transparent 44deg, transparent 180deg, rgba(255, 214, 120, 0.13) 200deg, transparent 226deg);
+    animation: beamspin 16s linear infinite;
+  }
+  @keyframes beamspin { to { transform: translate(-50%, -50%) rotate(360deg); } }
+  #stage.lamp-lit #lampglow { opacity: 1; }
+
+  /* The flare ending: red fire at the gallery glass, guttering. */
+  #flareglow {
+    position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: 0;
+    transition: opacity 0.8s ease; mix-blend-mode: screen;
+    background: radial-gradient(circle at 19% 44%, rgba(255, 128, 74, 0.9), rgba(220, 60, 40, 0.42) 30%, transparent 62%);
+  }
+  #stage.flare-lit #flareglow { opacity: 1; animation: flareflicker 0.6s ease-in-out infinite alternate; }
+  @keyframes flareflicker { from { opacity: 0.82; } to { opacity: 1; } }
+
+  /* Room changes breathe through black. */
+  #fade {
+    position: absolute; inset: 0; z-index: 30; background: #04060f;
+    opacity: 0; pointer-events: none; transition: opacity 0.26s ease;
+  }
+  #stage.fading #fade { opacity: 1; }
+
+  /* Bram: a storybook cut-out who stands on the painted floor and walks. */
+  #bram {
+    position: absolute; z-index: 3; width: 235px; height: 470px;
+    transform: translate(-50%, -100%); pointer-events: none;
+    filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.5));
+    transition: opacity 0.3s ease;
+  }
+  /* In the cottage Bram is already in the painting; the cut-out steps out
+     of him only while he walks, and steps back in when he arrives. */
+  #bram.veiled { opacity: 0; }
+  #bram .figure { width: 100%; height: 100%; transform-origin: 50% 100%; }
+  #bram.walking .figure { animation: bob 0.26s ease-in-out infinite alternate; }
+  @keyframes bob { from { transform: translateY(0) rotate(-1.1deg); } to { transform: translateY(-7px) rotate(1.1deg); } }
+  #bram .carried-lamp { display: none; }
+  #bram.has-lamp .carried-lamp { display: block; }
+  #bram .flame { opacity: 0; transition: opacity 0.5s ease; }
+  #bram.lamp-lit .flame { opacity: 1; }
+
+  /* Ansel: the same silhouette, remembered in pale blue, never quite still. */
+  #ghost {
+    position: absolute; z-index: 3; width: 190px; height: 380px; display: none;
+    transform: translate(-50%, -100%); pointer-events: none; opacity: 0.85;
+    filter: drop-shadow(0 0 26px rgba(170, 210, 250, 0.8));
+  }
+  #ghost .figure { width: 100%; height: 100%; animation: ghostfloat 5s ease-in-out infinite alternate; }
+  @keyframes ghostfloat { from { transform: translateY(0); } to { transform: translateY(-9px); } }
 
   /* Title: big on the opening state, shrinks to a small caption once Bram is disturbed. */
   #title {
@@ -58,9 +108,9 @@
 
   /* Clues Bram has found so far. */
   #clues {
-    position: absolute; left: 14px; top: 118px; z-index: 5; max-width: 300px;
+    position: absolute; left: 14px; top: 118px; z-index: 5; max-width: 320px; max-height: 452px; overflow: hidden;
     background: var(--indigo-soft); border: 1px solid rgba(242, 185, 92, 0.35);
-    border-radius: 8px; padding: 10px 14px; font-size: 14px; line-height: 1.45;
+    border-radius: 8px; padding: 10px 14px; font-size: 12.5px; line-height: 1.35;
   }
   #clues h2 { margin: 0 0 6px; font-size: 12px; letter-spacing: 0.18em; color: var(--amber); font-weight: normal; text-transform: uppercase; }
   #clues ul { margin: 0; padding-left: 16px; }
@@ -86,9 +136,8 @@
     border-radius: 16px; padding: 4px 12px; opacity: 0; pointer-events: none; transition: opacity 0.15s ease;
   }
   .hotspot:hover .label, .hotspot:focus-visible .label { opacity: 1; }
-  .hotspot.taken { display: none; }
 
-  /* Bottom bar: Bram's dialogue on the left, inventory on the right. */
+  /* Bottom bar: the dialogue on the left, inventory on the right. */
   #bottombar {
     position: absolute; left: 0; right: 0; bottom: 0; height: 128px; z-index: 8;
     display: flex; align-items: stretch; gap: 14px; padding: 12px 16px;
@@ -97,22 +146,28 @@
   #dialogue {
     flex: 1; background: var(--indigo-soft); border: 1px solid rgba(242, 185, 92, 0.45);
     border-radius: 10px; padding: 12px 18px; display: flex; flex-direction: column; justify-content: center;
+    cursor: pointer;
   }
   #dialogue .speaker { font-size: 12px; letter-spacing: 0.22em; color: var(--amber); text-transform: uppercase; margin-bottom: 4px; }
   #dialogue .line { font-size: 19px; line-height: 1.4; font-style: italic; }
+  #dialogue .line .more { font-style: normal; color: var(--amber-bright); }
   #dialogue .line .end { display: block; margin-top: 4px; font-style: normal; color: var(--amber-bright); letter-spacing: 0.08em; }
+  #dialogue.ghost-voice { border-color: rgba(159, 195, 232, 0.55); }
+  #dialogue.ghost-voice .speaker { color: var(--ghost-blue); }
+  #dialogue.ghost-voice .line { color: #d7e7f7; }
 
-  #inventory { display: flex; gap: 10px; align-items: center; }
+  #inventory { display: flex; gap: 8px; align-items: center; }
   .slot {
-    width: 92px; height: 104px; background: rgba(8, 10, 26, 0.92);
+    width: 78px; height: 104px; background: rgba(8, 10, 26, 0.92);
     border: 2px solid rgba(242, 185, 92, 0.4); border-radius: 10px;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
     cursor: pointer; padding: 4px; color: var(--parchment);
   }
-  .slot img { height: 62px; max-width: 78px; object-fit: contain; mix-blend-mode: screen; }
+  .slot img { height: 58px; max-width: 66px; object-fit: contain; mix-blend-mode: screen; }
   .slot img.unlit { filter: brightness(0.42) saturate(0.55); }
   .slot img.lit { filter: drop-shadow(0 0 10px rgba(255, 200, 100, 0.9)); }
-  .slot .name { font-size: 12px; margin-top: 3px; color: var(--amber); text-align: center; }
+  .slot .icon svg { width: 52px; height: 52px; display: block; }
+  .slot .name { font-size: 11px; margin-top: 3px; color: var(--amber); text-align: center; line-height: 1.15; }
   .slot .empty-note { font-size: 12px; color: rgba(244, 227, 194, 0.4); font-style: italic; }
   .slot.selected { border-color: var(--amber-bright); box-shadow: 0 0 16px rgba(242, 185, 92, 0.7); }
   .slot.empty { cursor: default; border-style: dashed; }
@@ -123,12 +178,65 @@
 <body>
 <div id="stage">
   <img id="scene" src="./assets/scene.webp" alt="Keeper Bram's lighthouse cottage in a storm: a great round window over a wild sea, a ship, and the lighthouse beam">
-  <div id="beam" aria-hidden="true"></div>
+  <div id="lampglow" aria-hidden="true"></div>
+  <div id="flareglow" aria-hidden="true"></div>
+
+  <div id="bram" aria-hidden="true">
+    <svg class="figure" viewBox="0 0 200 400">
+      <defs>
+        <linearGradient id="coat" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#2a3d6e"/>
+          <stop offset="0.45" stop-color="#1d2c54"/>
+          <stop offset="1" stop-color="#131f42"/>
+        </linearGradient>
+      </defs>
+      <ellipse cx="100" cy="390" rx="58" ry="8" fill="rgba(0,0,0,0.35)"/>
+      <path d="M100 84 C62 84 50 118 46 178 L40 368 L160 368 L154 178 C150 118 138 84 100 84 Z" fill="url(#coat)"/>
+      <path d="M100 84 L100 368" stroke="#121c3a" stroke-width="3"/>
+      <path d="M100 84 C88 96 84 108 84 122 L116 122 C116 108 112 96 100 84 Z" fill="#141f42"/>
+      <g fill="#e8a33d">
+        <circle cx="113" cy="152" r="4.4"/><circle cx="114" cy="192" r="4.4"/>
+        <circle cx="114" cy="232" r="4.4"/><circle cx="113" cy="272" r="4.4"/>
+      </g>
+      <path d="M52 130 C40 190 38 250 44 310" stroke="#8fc1e8" stroke-width="3" fill="none" opacity="0.45"/>
+      <path d="M148 130 C158 190 160 240 156 300" stroke="#f2b95c" stroke-width="3" fill="none" opacity="0.3"/>
+      <path d="M148 128 C162 170 168 210 170 246 L156 252 C152 214 148 176 140 140 Z" fill="#1d2c54"/>
+      <g class="carried-lamp">
+        <path d="M158 238 C166 228 176 228 182 238" stroke="#c9973f" stroke-width="4" fill="none"/>
+        <rect x="160" y="238" width="28" height="34" rx="7" fill="rgba(255,214,130,0.16)" stroke="#c9973f" stroke-width="3"/>
+        <rect x="156" y="272" width="36" height="8" rx="3" fill="#8a6420"/>
+        <circle class="flame" cx="174" cy="256" r="9" fill="#ffd98a" style="filter: drop-shadow(0 0 12px rgba(255,190,90,0.95))"/>
+      </g>
+      <path d="M52 128 C40 176 36 226 40 276 L54 278 C54 230 56 182 62 140 Z" fill="#1a294e"/>
+      <circle cx="100" cy="54" r="31" fill="#d9a37e"/>
+      <path d="M69 52 C64 18 82 6 100 6 C120 6 136 20 131 52 C127 34 117 27 100 27 C83 27 73 34 69 52 Z" fill="#ece7db"/>
+      <path d="M73 56 C73 92 80 112 90 120 C94 112 97 108 100 108 C103 108 106 112 110 120 C120 112 127 92 127 56 C119 74 109 79 100 79 C91 79 81 74 73 56 Z" fill="#ece7db"/>
+      <path d="M100 79 L100 104" stroke="#cbbfa8" stroke-width="2"/>
+      <path d="M80 46 C84 42 92 42 96 45" stroke="#ece7db" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <path d="M104 45 C108 42 116 42 120 46" stroke="#ece7db" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <circle cx="88" cy="55" r="3.2" fill="#2a2118"/><circle cx="112" cy="55" r="3.2" fill="#2a2118"/>
+      <path d="M97 58 C96 64 95 68 94 71 C96 73 99 74 101 73" stroke="#b9825e" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+      <path d="M70 368 L96 368 L96 392 L64 392 Z" fill="#10182e"/>
+      <path d="M104 368 L130 368 L136 392 L104 392 Z" fill="#10182e"/>
+    </svg>
+  </div>
+
+  <div id="ghost" aria-hidden="true">
+    <svg class="figure" viewBox="0 0 200 400">
+      <ellipse cx="100" cy="200" rx="92" ry="185" fill="rgba(180,210,245,0.16)"/>
+      <path d="M100 84 C62 84 50 118 46 178 L40 330 C54 318 62 336 74 326 C86 316 94 334 106 325 C118 316 126 334 140 326 C150 320 156 330 160 324 L154 178 C150 118 138 84 100 84 Z" fill="rgba(174,191,210,0.72)"/>
+      <path d="M100 84 C88 96 84 108 84 122 L116 122 C116 108 112 96 100 84 Z" fill="rgba(140,160,185,0.7)"/>
+      <circle cx="100" cy="54" r="31" fill="rgba(207,220,232,0.8)"/>
+      <path d="M69 52 C64 18 82 6 100 6 C120 6 136 20 131 52 C127 34 117 27 100 27 C83 27 73 34 69 52 Z" fill="rgba(232,238,244,0.85)"/>
+      <path d="M73 56 C73 98 84 122 100 126 C116 122 127 98 127 56 C119 74 109 79 100 79 C91 79 81 74 73 56 Z" fill="rgba(232,238,244,0.85)"/>
+      <circle cx="88" cy="54" r="3.4" fill="rgba(20,30,48,0.8)"/><circle cx="112" cy="54" r="3.4" fill="rgba(20,30,48,0.8)"/>
+    </svg>
+  </div>
 
   <div id="title">
     <h1>THE KEEPER'S LAST LIGHT</h1>
     <p>Keeper Bram's last night &mdash; the storm is rising, and a ship is out there.</p>
-    <p class="help-line">? Click what looks usable. Bram remembers everything.</p>
+    <p class="help-line">Click what looks usable. Bram remembers everything &mdash; and so does Ansel.</p>
   </div>
 
   <div id="clues" class="empty" aria-label="Clues found">
@@ -139,12 +247,13 @@
   <div id="hotspots"></div>
 
   <div id="bottombar">
-    <div id="dialogue" aria-live="polite">
-      <div class="speaker">Bram, the keeper</div>
+    <div id="dialogue" aria-live="polite" title="Click to hear the rest">
+      <div class="speaker" id="dialogue-speaker">Bram, the keeper</div>
       <div class="line" id="dialogue-line"></div>
     </div>
     <div id="inventory" aria-label="Inventory"></div>
   </div>
+  <div id="fade" aria-hidden="true"></div>
   <p id="status" role="status" aria-live="polite"></p>
 </div>
 <script type="module" src="./src/main.js"></script>

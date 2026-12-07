@@ -6,47 +6,70 @@
 
 A point-and-click game made for the [make.fun](https://make.fun/bounty/best-point-and-click-game-20261206-2000) bounty **best-point-and-click-game-20261206-2000**.
 
-Keeper Bram's last night in his lighthouse cottage. A storm is rising, a ship
-is fighting the rocks outside the great round window — and the great lamp is
-dark. Click what looks usable. Bram remembers everything.
+Keeper Bram's last night in the lighthouse. A storm is rising, a ship is
+fighting the rocks — and the great lamp is dark. Three rooms, one climb:
+the cottage, the tower room where the ghost of Ansel, the keeper before,
+still keeps his watch, and the lamp room at the top. Bram walks to whatever
+you click. Bram remembers everything — and so does Ansel.
 
 ## How to play
 
-Open `game/index.html` in a desktop browser (or serve `game/` with any static
-server). No build step, no network requests — every image is a file under
-`game/assets/`.
+Open `game/index.html` in a desktop browser (or serve `game/` with any
+static server). No build step, no network requests — every image is a file
+under `game/assets/`, and every sound is synthesized in code.
 
-1. **Brass Telescope** — Bram sees the ship fighting the rocks.
-2. **Logbook** — the last entry says the lamp-room key sleeps in the desk
-   drawer. The **Brass Key** goes to your inventory.
-3. **Oil Lamp** on the desk — take it. It goes to your inventory.
-4. Select the **Oil Lamp** in the inventory, then click the **Copper Kettle**
-   stove flame — the lamp lights.
-5. Select the lit lamp, then click the **Round Window** — Bram raises the
-   light, the beam brightens, and the ship turns safe.
+**The cottage.** Look through the **Brass Telescope** to see the ship.
+Read the **Logbook** — the last entry says where the lamp-room key sleeps,
+and Ansel's margin note says where the wick and the winding handle keep.
+Take the **Oil Lamp**, light it at the **Copper Kettle** stove, and climb
+the **Tower Stairs**. (Holding the lit lamp to the round window buys the
+ship minutes, not safety.)
 
-Wrong-order clicks always get a sensible story answer, never a dead end, and
-repeating an action gives a different, remembering line. Every clue Bram
-finds is written into the "Found clues" log.
+**The tower room.** Ansel's ghost is waiting, and what he says depends on
+how you climbed — lamp lit or dark, log read or unread. Speak with him; he
+names what you still need. Take an **Oil Can** from the shelf and fill it
+at the **Oil Drum**, the **Spare Wick** from the bench tin, and the
+**Crank Handle** from the tool hooks. Then select the **Brass Key** and
+climb to the lamp room.
+
+**The lamp room.** The great lamp wants four things, all from the story:
+oil in her **reservoir**, a fresh **wick** fitted, her **lens** polished
+with the cloth from the bench drawer, and her **clockwork** wound with the
+handle. Then touch your lit hand lamp to her — or take the desperate road:
+the **signal flare** in the case by the wall will save the ship for one
+bright minute, and leave the lamp, and Bram's name, in the dark. Both
+endings complete the game. They do not end it the same way.
+
+Wrong-order clicks always get a sensible story answer, never a dead end,
+and repeating an action gives a different, remembering line. Every clue is
+written into the "Found clues" log. Click the dialogue bar to hear the
+rest of a long speech.
 
 ## The art
 
-The cottage scene and the inventory items are thick impasto oil paintings in
-one visual language: deep teal and indigo storm against warm amber lamplight.
-The painted scene is the render layer itself — nothing in the scene is
-redrawn in code.
+All three rooms are thick impasto oil paintings in one visual language:
+deep teal and indigo storm against warm amber lamplight. The paintings are
+the render layer itself — nothing in the rooms is redrawn in code. Bram
+and Ansel are storybook cut-outs who walk and haunt the painted floors;
+the inventory's key and lamp are slices of the painting, the rest amber
+line engravings in the same hand.
 
 ## Structure
 
-- `game/index.html` — the 1280×720 stage, dialogue bar and inventory strip
-- `game/src/state.js` — what Bram has seen, found and lit
+- `game/index.html` — the 1280×720 stage, Bram and Ansel, the dialogue bar and inventory strip
+- `game/src/state.js` — the whole night: three rooms, every flag, the dialogue queue
+- `game/src/scenes.js` — the three painted rooms and everything clickable in them
+- `game/src/puzzles.js` — what every click in every room does
 - `game/src/dialogue.js` — every line Bram speaks, remembering what is done
-- `game/src/hotspots.js` — the clickable things in the painted cottage
-- `game/src/render.js` — paints state onto the page (dialogue, clues, inventory, beam)
-- `game/src/shots.js` — the `?shot=1|2|3` screenshot scenes (opening, mid-game, ending)
-- `game/src/main.js` — boot, click wiring, stage scaling
-- `game/assets/` — the painted scene and the sliced inventory sprites
-- `screenshots/` — three real renders of the game in a browser
+- `game/src/ghost.js` — Ansel's lines, picked from what Bram has done and forgotten
+- `game/src/inventory.js` — Bram's pockets: the item catalogue and the strip
+- `game/src/walk.js` — Bram's legs: the glide and the bob
+- `game/src/audio.js` — every sound, synthesized with WebAudio; no audio files
+- `game/src/render.js` — paints state onto the page (rooms, figures, clues, light)
+- `game/src/shots.js` — the `?shot=1|2|3|4` screenshot scenes (opening, ghost, lamp room, ending)
+- `game/src/main.js` — boot, click wiring, room fades, stage scaling
+- `game/assets/` — the three painted rooms and the sliced inventory sprites
+- `screenshots/` — four real renders of the game in a browser
 - `main.ts` — hands `game/` and `screenshots/` to `/output` with a dossier
 
 ## License
